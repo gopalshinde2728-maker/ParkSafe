@@ -5,6 +5,7 @@ import { auth } from "../firebase/config";
 import { useAuth } from "../hooks/useAuth";
 import { getActiveParking } from "../services/parkingService";
 import { formatTimeAgo } from "../utils/dateUtils";
+import { requestNotificationPermission } from "../utils/notificationUtils";
 
 function Dashboard() {
   const { currentUser } = useAuth();
@@ -21,6 +22,7 @@ function Dashboard() {
       setLoading(false);
     }
     fetchParking();
+    requestNotificationPermission();
   }, [currentUser]);
 
   async function handleLogout() {
@@ -58,9 +60,14 @@ function Dashboard() {
         <button className="btn-primary full-width save-parking-btn" onClick={() => navigate("/save-parking")}>
           + Save Parking
         </button>
-        <button className="btn-secondary full-width history-btn" onClick={() => navigate("/history")}>
-          View Parking History
-        </button>
+        <div className="dashboard-links">
+          <button className="btn-secondary" onClick={() => navigate("/history")}>
+            Parking History
+          </button>
+          <button className="btn-secondary" onClick={() => navigate("/statistics")}>
+            Statistics
+          </button>
+        </div>
       </main>
     </div>
   );

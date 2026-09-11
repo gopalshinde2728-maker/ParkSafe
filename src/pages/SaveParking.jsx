@@ -1,10 +1,11 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { saveParking } from "../services/parkingService";
 import { uploadImage } from "../services/uploadService";
 import ParkingMemoryCard from "../components/ParkingMemoryCard";
+import { scheduleParkingReminder } from "../utils/notificationUtils";
 
 function SaveParking() {
   const { currentUser } = useAuth();
@@ -55,6 +56,9 @@ function SaveParking() {
         photoURL,
       };
       await saveParking(currentUser.uid, parkingData);
+      if (parkingData.reminderMinutes) {
+        scheduleParkingReminder(parkingData.reminderMinutes, "Don't forget! Your parking reminder is here.");
+      }
       setSavedParking({ ...parkingData, createdAt: new Date() });
     } catch (err) {
       setError("Could not save parking. Try again.");

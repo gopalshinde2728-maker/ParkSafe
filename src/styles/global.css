@@ -91,3 +91,12 @@ body {
 .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
 .badge-active { background: #dcfce7; color: #16a34a; }
 .badge-ended { background: #f1f5f9; color: #64748b; }
+
+.dashboard-links { display: flex; gap: 10px; margin-top: 10px; }
+.dashboard-links button { flex: 1; }
+
+.stats-page { max-width: 600px; margin: 0 auto; padding: 20px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; text-align: center; }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--color-primary); margin-bottom: 6px; }
+.stat-label { font-size: 13px; color: var(--color-text-muted); }

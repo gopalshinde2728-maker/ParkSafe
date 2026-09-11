@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import SaveParking from "./pages/SaveParking";
 import FindCar from "./pages/FindCar";
 import History from "./pages/History";
+import Statistics from "./pages/Statistics";
 import ProtectedRoute from "./components/ProtectedRoute";
 import "leaflet/dist/leaflet.css";
 import "./styles/global.css";
@@ -44,6 +45,14 @@ function App() {
         element={
           <ProtectedRoute>
             <History />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/statistics"
+        element={
+          <ProtectedRoute>
+            <Statistics />
           </ProtectedRoute>
         }
       />

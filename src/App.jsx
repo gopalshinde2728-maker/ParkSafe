@@ -3,7 +3,9 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import SaveParking from "./pages/SaveParking";
+import FindCar from "./pages/FindCar";
 import ProtectedRoute from "./components/ProtectedRoute";
+import "leaflet/dist/leaflet.css";
 import "./styles/global.css";
 
 function App() {
@@ -25,6 +27,14 @@ function App() {
         element={
           <ProtectedRoute>
             <SaveParking />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/find-car"
+        element={
+          <ProtectedRoute>
+            <FindCar />
           </ProtectedRoute>
         }
       />

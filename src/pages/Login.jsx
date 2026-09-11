@@ -75,7 +75,7 @@ function Login() {
       setSuccess(
         "Password reset email sent successfully."
       );
-    } catch (err) {
+    } catch {
       setError("Unable to send reset email.");
     }
   }
@@ -100,7 +100,6 @@ function Login() {
           onSubmit={handleLogin}
           className="auth-form"
         >
-
           <input
             type="email"
             placeholder="Email Address"
@@ -141,22 +140,51 @@ function Login() {
               : "Login"}
           </button>
 
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleForgotPassword}
+          <div
+            style={{
+              textAlign: "right",
+              marginTop: "12px",
+            }}
           >
-            Forgot Password
-          </button>
-
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#3b82f6",
+                cursor: "pointer",
+                fontSize: "14px",
+                fontWeight: "600",
+              }}
+            >
+              Forgot Password?
+            </button>
+          </div>
         </form>
 
-        <p className="auth-switch">
-          Don't have an account?{" "}
-          <Link to="/register">
+        <div
+          style={{
+            marginTop: "24px",
+            textAlign: "center",
+          }}
+        >
+          <span>
+            Don't have an account?
+          </span>
+
+          <Link
+            to="/register"
+            style={{
+              marginLeft: "8px",
+              fontWeight: "700",
+              color: "#3b82f6",
+              textDecoration: "none",
+            }}
+          >
             Create Account
           </Link>
-        </p>
+        </div>
 
       </div>
     </div>
@@ -164,4 +192,3 @@ function Login() {
 }
 
 export default Login;
-

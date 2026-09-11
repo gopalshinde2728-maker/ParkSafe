@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { saveParking } from "../services/parkingService";
+import { uploadImage } from "../services/uploadService";
 import ParkingMemoryCard from "../components/ParkingMemoryCard";
 
 function SaveParking() {
@@ -14,9 +15,20 @@ function SaveParking() {
   const [landmark, setLandmark] = useState("");
   const [notes, setNotes] = useState("");
   const [reminderMinutes, setReminderMinutes] = useState("");
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savedParking, setSavedParking] = useState(null);
   const [error, setError] = useState("");
+
+  function handlePhotoChange(e) {
+    const file = e.target.files[0];
+    if (file) {
+      setPhotoFile(file);
+      setPhotoPreview(URL.createObjectURL(file));
+    }
+  }
 
   async function handleSave() {
     if (!location) {
@@ -26,6 +38,13 @@ function SaveParking() {
     setError("");
     setSaving(true);
     try {
+      let photoURL = null;
+      if (photoFile) {
+        setUploadingPhoto(true);
+        photoURL = await uploadImage(photoFile);
+        setUploadingPhoto(false);
+      }
+
       const parkingData = {
         latitude: location.latitude,
         longitude: location.longitude,
@@ -33,11 +52,13 @@ function SaveParking() {
         landmark,
         notes,
         reminderMinutes: reminderMinutes ? Number(reminderMinutes) : null,
+        photoURL,
       };
       await saveParking(currentUser.uid, parkingData);
       setSavedParking({ ...parkingData, createdAt: new Date() });
     } catch (err) {
       setError("Could not save parking. Try again.");
+      setUploadingPhoto(false);
     }
     setSaving(false);
   }
@@ -59,13 +80,13 @@ function SaveParking() {
   return (
     <div className="save-parking-page">
       <div className="page-header">
-        <button className="btn-back" onClick={() => navigate("/dashboard")}>← Back</button>
+        <button className="btn-back" onClick={() => navigate("/dashboard")}>Back</button>
         <h2>Save Parking</h2>
       </div>
 
       <div className="form-card">
         <button className="btn-gps" onClick={getLocation} disabled={locLoading}>
-          {locLoading ? "Fetching location..." : location ? "📍 Location Captured ✓" : "📍 Get Current GPS Location"}
+          {locLoading ? "Fetching location..." : location ? "Location Captured" : "Get Current GPS Location"}
         </button>
         {location && (
           <p className="gps-preview">
@@ -99,10 +120,16 @@ function SaveParking() {
           onChange={(e) => setReminderMinutes(e.target.value)}
         />
 
+        <label className="photo-upload-label">
+          {photoPreview ? "Change Photo" : "Add Parking Photo (optional)"}
+          <input type="file" accept="image/*" onChange={handlePhotoChange} hidden />
+        </label>
+        {photoPreview && <img src={photoPreview} alt="Preview" className="photo-preview" />}
+
         {error && <p className="auth-error">{error}</p>}
 
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
-          {saving ? "Saving..." : "Save Parking"}
+          {uploadingPhoto ? "Uploading photo..." : saving ? "Saving..." : "Save Parking"}
         </button>
       </div>
     </div>

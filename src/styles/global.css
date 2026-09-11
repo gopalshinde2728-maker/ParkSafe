@@ -76,3 +76,18 @@ body {
 .distance-value { font-size: 20px; font-weight: 700; }
 .map-wrapper { border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 16px; }
 .nav-btn { display: block; text-align: center; text-decoration: none; }
+
+.photo-upload-label { display: block; text-align: center; background: #eff6ff; color: var(--color-primary); border: 1px dashed var(--color-primary); padding: 12px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.photo-preview { width: 100%; border-radius: 10px; max-height: 200px; object-fit: cover; }
+.history-btn { margin-top: 10px; }
+
+.history-page { max-width: 600px; margin: 0 auto; padding: 20px; }
+.history-list { display: flex; flex-direction: column; gap: 14px; }
+.history-item { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.history-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.history-date { font-size: 13px; color: var(--color-text-muted); }
+.history-detail { font-size: 14px; color: var(--color-text); margin-bottom: 4px; }
+.history-photo { width: 100%; border-radius: 10px; margin-top: 8px; max-height: 180px; object-fit: cover; }
+.badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.badge-active { background: #dcfce7; color: #16a34a; }
+.badge-ended { background: #f1f5f9; color: #64748b; }

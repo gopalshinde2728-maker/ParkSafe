@@ -41,7 +41,7 @@ function Dashboard() {
           <p className="welcome-text">Loading...</p>
         ) : activeParking ? (
           <div className="active-parking-card">
-            <p className="active-parking-title">🚗 Vehicle Parked</p>
+            <p className="active-parking-title">Vehicle Parked</p>
             <p className="active-parking-time">{formatTimeAgo(activeParking.createdAt)}</p>
             {activeParking.floor && <p className="active-parking-floor">Floor/Slot: {activeParking.floor}</p>}
             <button className="btn-primary full-width" onClick={() => navigate("/find-car")}>
@@ -57,6 +57,9 @@ function Dashboard() {
 
         <button className="btn-primary full-width save-parking-btn" onClick={() => navigate("/save-parking")}>
           + Save Parking
+        </button>
+        <button className="btn-secondary full-width history-btn" onClick={() => navigate("/history")}>
+          View Parking History
         </button>
       </main>
     </div>

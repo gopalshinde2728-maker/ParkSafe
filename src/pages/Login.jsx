@@ -86,7 +86,6 @@ function Login() {
 
       <div className="auth-card glass-card">
 
-        <div className="logo-circle">P</div>
 
         <h1 className="auth-title">
           ParkSafe

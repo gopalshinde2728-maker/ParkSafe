@@ -100,3 +100,71 @@ body {
 .stat-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; text-align: center; }
 .stat-value { font-size: 28px; font-weight: 700; color: var(--color-primary); margin-bottom: 6px; }
 .stat-label { font-size: 13px; color: var(--color-text-muted); }
+
+body{
+  background:
+    radial-gradient(circle at top right, rgba(37,99,235,0.08), transparent 35%),
+    radial-gradient(circle at bottom left, rgba(59,130,246,0.08), transparent 35%),
+    #f8fafc;
+}
+
+.auth-card,
+.active-parking-card,
+.empty-state-card,
+.form-card,
+.history-item,
+.stat-card{
+  transition: all 0.25s ease;
+}
+
+.auth-card:hover,
+.active-parking-card:hover,
+.form-card:hover,
+.history-item:hover,
+.stat-card:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(15,23,42,0.10);
+}
+
+.dashboard-header{
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.9);
+}
+
+.btn-primary,
+.btn-secondary{
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover{
+  transform: translateY(-1px);
+}
+
+.btn-secondary:hover{
+  background: #f8fafc;
+}
+
+.active-parking-card{
+  border: 1px solid rgba(37,99,235,0.12);
+}
+
+.stat-card{
+  border: 1px solid rgba(37,99,235,0.10);
+}
+
+.history-item{
+  border: 1px solid rgba(37,99,235,0.08);
+}
+
+@media (max-width: 480px){
+  .dashboard-links{
+    flex-direction: column;
+  }
+
+  .stats-grid{
+    grid-template-columns: 1fr;
+  }
+}

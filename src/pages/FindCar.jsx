@@ -1,101 +1,289 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Polyline
+} from "react-leaflet";
+
 import L from "leaflet";
+
 import { useAuth } from "../hooks/useAuth";
 import { useGeolocation } from "../hooks/useGeolocation";
-import { getActiveParking } from "../services/parkingService";
-import { calculateDistance, formatDistance } from "../utils/distanceUtils";
+
+import {
+  getActiveParking
+} from "../services/parkingService";
+
+import {
+  calculateDistance,
+  formatDistance
+} from "../utils/distanceUtils";
 
 delete L.Icon.Default.prototype._getIconUrl;
+
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+
+  iconUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+
+  shadowUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
 function FindCar() {
-  const { currentUser } = useAuth();
-  const { location: myLocation, getLocation } = useGeolocation();
-  const navigate = useNavigate();
-  const [parking, setParking] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+  const { currentUser } =
+    useAuth();
+
+  const {
+    location: myLocation,
+    getLocation
+  } = useGeolocation();
+
+  const navigate =
+    useNavigate();
+
+  const [parking, setParking] =
+    useState(null);
+
+  const [loading, setLoading] =
+    useState(true);
 
   useEffect(() => {
-    async function fetchParking() {
+    async function loadData() {
+
       if (currentUser) {
-        const p = await getActiveParking(currentUser.uid);
+        const p =
+          await getActiveParking(
+            currentUser.uid
+          );
+
         setParking(p);
       }
+
       setLoading(false);
     }
-    fetchParking();
+
+    loadData();
     getLocation();
   }, [currentUser]);
 
   if (loading) {
-    return <div className="findcar-page"><p className="welcome-text">Loading...</p></div>;
+    return (
+      <div className="findcar-page">
+        Loading...
+      </div>
+    );
   }
 
   if (!parking) {
     return (
       <div className="findcar-page">
+
         <div className="page-header">
-          <button className="btn-back" onClick={() => navigate("/dashboard")}>← Back</button>
-          <h2>Find My Car</h2>
+          <button
+            className="btn-back"
+            onClick={() =>
+              navigate("/dashboard")
+            }
+          >
+            Back
+          </button>
+
+          <h2>
+            Find Vehicle
+          </h2>
         </div>
-        <p className="welcome-text">No active parking found.</p>
+
+        <div className="empty-state-card">
+          No active parking found.
+        </div>
+
       </div>
     );
   }
 
-  const carPosition = [parking.latitude, parking.longitude];
-  const myPosition = myLocation ? [myLocation.latitude, myLocation.longitude] : null;
+  const carPosition = [
+    parking.latitude,
+    parking.longitude
+  ];
 
-  const distance = myLocation
-    ? calculateDistance(myLocation.latitude, myLocation.longitude, parking.latitude, parking.longitude)
-    : null;
+  const myPosition =
+    myLocation
+      ? [
+          myLocation.latitude,
+          myLocation.longitude
+        ]
+      : null;
 
-  const navUrl = `https://www.openstreetmap.org/directions?from=${myLocation ? myLocation.latitude + "," + myLocation.longitude : ""}&to=${parking.latitude},${parking.longitude}`;
+  const distance =
+    myLocation
+      ? calculateDistance(
+          myLocation.latitude,
+          myLocation.longitude,
+          parking.latitude,
+          parking.longitude
+        )
+      : null;
+
+  const navUrl =
+    `https://www.google.com/maps/dir/?api=1&destination=${parking.latitude},${parking.longitude}`;
 
   return (
     <div className="findcar-page">
+
       <div className="page-header">
-        <button className="btn-back" onClick={() => navigate("/dashboard")}>← Back</button>
-        <h2>Find My Car</h2>
+        <button
+          className="btn-back"
+          onClick={() =>
+            navigate("/dashboard")
+          }
+        >
+          Back
+        </button>
+
+        <h2>
+          Vehicle Location
+        </h2>
       </div>
 
-      {distance !== null && (
-        <div className="distance-banner">
-          <span className="distance-label">Distance to your car</span>
-          <span className="distance-value">{formatDistance(distance)}</span>
+      <div className="memory-card">
+
+        <div className="memory-card-header">
+          <h3>
+            Parking Memory
+          </h3>
         </div>
-      )}
+
+        <div className="memory-card-body">
+
+          {parking.parkingArea &&
+            <div className="memory-row">
+              <span className="memory-label">
+                Area
+              </span>
+
+              <span className="memory-value">
+                {parking.parkingArea}
+              </span>
+            </div>
+          }
+
+          {parking.buildingName &&
+            <div className="memory-row">
+              <span className="memory-label">
+                Building
+              </span>
+
+              <span className="memory-value">
+                {parking.buildingName}
+              </span>
+            </div>
+          }
+
+          {parking.floor &&
+            <div className="memory-row">
+              <span className="memory-label">
+                Floor
+              </span>
+
+              <span className="memory-value">
+                {parking.floor}
+              </span>
+            </div>
+          }
+
+          {parking.slotNumber &&
+            <div className="memory-row">
+              <span className="memory-label">
+                Slot
+              </span>
+
+              <span className="memory-value">
+                {parking.slotNumber}
+              </span>
+            </div>
+          }
+
+          {distance !== null &&
+            <div className="memory-row">
+              <span className="memory-label">
+                Distance
+              </span>
+
+              <span className="memory-value">
+                {formatDistance(distance)}
+              </span>
+            </div>
+          }
+
+          {parking.photoURL &&
+            <img
+              src={parking.photoURL}
+              alt="Vehicle"
+              className="memory-photo"
+            />
+          }
+
+        </div>
+
+      </div>
 
       <div className="map-wrapper">
-        <MapContainer center={carPosition} zoom={17} style={{ height: "400px", width: "100%" }}>
+
+        <MapContainer
+          center={carPosition}
+          zoom={17}
+          style={{
+            height: "400px",
+            width: "100%"
+          }}
+        >
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; OpenStreetMap contributors'
           />
+
           <Marker position={carPosition}>
             <Popup>
-              🚗 Your Car <br />
-              {parking.floor && `Floor/Slot: ${parking.floor}`}
+              Vehicle Location
             </Popup>
           </Marker>
-          {myPosition && (
+
+          {myPosition &&
             <Marker position={myPosition}>
-              <Popup>📍 You are here</Popup>
+              <Popup>
+                Your Position
+              </Popup>
             </Marker>
-          )}
-          {myPosition && <Polyline positions={[myPosition, carPosition]} color="#2563eb" />}
+          }
+
+          {myPosition &&
+            <Polyline
+              positions={[
+                myPosition,
+                carPosition
+              ]}
+            />
+          }
+
         </MapContainer>
+
       </div>
 
-      <a href={navUrl} target="_blank" rel="noopener noreferrer" className="btn-primary full-width nav-btn">
-        Open Navigation Directions
+      <a
+        href={navUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="btn-primary full-width nav-btn"
+      >
+        Navigate To Vehicle
       </a>
+
     </div>
   );
 }

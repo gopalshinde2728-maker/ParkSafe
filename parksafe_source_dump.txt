@@ -1,0 +1,1737 @@
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\components\ParkingMemoryCard.jsx =====
+
+import { formatDateTime } from "../utils/dateUtils";
+
+function ParkingMemoryCard({ parking, onFindCar }) {
+  if (!parking) return null;
+
+  return (
+    <div className="memory-card">
+      <div className="memory-card-header">
+        <span className="memory-card-icon">??</span>
+        <h3>Vehicle Parked</h3>
+      </div>
+
+      <div className="memory-card-body">
+        <div className="memory-row">
+          <span className="memory-label">Location</span>
+          <span className="memory-value">
+            {parking.latitude?.toFixed(5)}, {parking.longitude?.toFixed(5)}
+          </span>
+        </div>
+
+        {parking.floor && (
+          <div className="memory-row">
+            <span className="memory-label">Floor / Slot</span>
+            <span className="memory-value">{parking.floor}</span>
+          </div>
+        )}
+
+        {parking.landmark && (
+          <div className="memory-row">
+            <span className="memory-label">Landmark</span>
+            <span className="memory-value">{parking.landmark}</span>
+          </div>
+        )}
+
+        {parking.notes && (
+          <div className="memory-row">
+            <span className="memory-label">Notes</span>
+            <span className="memory-value">{parking.notes}</span>
+          </div>
+        )}
+
+        <div className="memory-row">
+          <span className="memory-label">Parked At</span>
+          <span className="memory-value">{formatDateTime(parking.createdAt)}</span>
+        </div>
+
+        {parking.reminderMinutes && (
+          <div className="memory-row">
+            <span className="memory-label">Reminder</span>
+            <span className="memory-value">In {parking.reminderMinutes} min</span>
+          </div>
+        )}
+
+        {parking.photoURL && (
+          <img src={parking.photoURL} alt="Parking spot" className="memory-photo" />
+        )}
+      </div>
+
+      {onFindCar && (
+        <button className="btn-primary memory-card-btn" onClick={onFindCar}>
+          Find My Car
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default ParkingMemoryCard;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\components\ProtectedRoute.jsx =====
+
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+
+function ProtectedRoute({ children }) {
+  const { currentUser } = useAuth();
+  return currentUser ? children : <Navigate to="/login" />;
+}
+
+export default ProtectedRoute;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\context\AuthContext.jsx =====
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase/config";
+
+const AuthContext = createContext();
+
+export function AuthProvider({ children }) {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ currentUser }}>
+      {!loading && children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuthContext() {
+  return useContext(AuthContext);
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\firebase\config.js =====
+
+// Firebase Configuration & Initialization
+import { initializeApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
+
+// Firebase config - values .env file madhun yetat (secure)
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
+
+// Firebase app initialize kar
+const app = initializeApp(firebaseConfig);
+
+// Auth aani Firestore export kar - pudhe pages madhun import karayla
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+export default app;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\hooks\useAuth.js =====
+
+import { useAuthContext } from "../context/AuthContext";
+
+export function useAuth() {
+  return useAuthContext();
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\hooks\useGeolocation.js =====
+
+import { useState } from "react";
+import { Geolocation } from "@capacitor/geolocation";
+
+export function useGeolocation() {
+  const [location, setLocation] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function getLocation() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const permissions = await Geolocation.checkPermissions();
+
+      if (
+        permissions.location !== "granted" &&
+        permissions.coarseLocation !== "granted"
+      ) {
+        await Geolocation.requestPermissions();
+      }
+
+      const position = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 10000,
+      });
+
+      setLocation({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+    } catch (e) {
+      setError("Please allow location permission.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return {
+    location,
+    error,
+    loading,
+    getLocation,
+  };
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\Dashboard.jsx =====
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase/config";
+import { useAuth } from "../hooks/useAuth";
+import { getActiveParking, endParking, getParkingHistory } from "../services/parkingService";
+import { formatTimeAgo } from "../utils/dateUtils";
+import { requestNotificationPermission } from "../utils/notificationUtils";
+
+function Dashboard() {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
+
+  const [activeParking, setActiveParking] = useState(null);
+  const [totalHistory, setTotalHistory] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  async function loadData() {
+    if (currentUser) {
+      const parking = await getActiveParking(currentUser.uid);
+      const history = await getParkingHistory(currentUser.uid);
+
+      setActiveParking(parking);
+      setTotalHistory(history.length);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
+    requestNotificationPermission();
+  }, [currentUser]);
+
+  async function handleLogout() {
+    await signOut(auth);
+    navigate("/login");
+  }
+
+  async function handleEndParking() {
+    if (!activeParking) return;
+
+    const confirmed = window.confirm(
+      "End current parking session?"
+    );
+
+    if (!confirmed) return;
+
+    await endParking(activeParking.id);
+    await loadData();
+  }
+
+  return (
+    <div className="dashboard-page">
+
+      <div
+        style={{
+          background: "linear-gradient(135deg,#2563eb,#3b82f6)",
+          color: "white",
+          padding: "28px",
+          borderBottomLeftRadius: "24px",
+          borderBottomRightRadius: "24px"
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+          }}
+        >
+          <div>
+            <h1 style={{ marginBottom: "6px" }}>?? ParkSafe</h1>
+            <p>Park it. Remember it. Find it.</p>
+          </div>
+
+          <button
+            className="btn-secondary"
+            onClick={handleLogout}
+            style={{ background: "white" }}
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <main className="dashboard-content">
+
+        <div
+          style={{
+            background: "white",
+            borderRadius: "16px",
+            padding: "20px",
+            boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
+            marginTop: "-20px",
+            marginBottom: "20px"
+          }}
+        >
+          <h3>Welcome Back ??</h3>
+          <p className="welcome-text">
+            {currentUser?.email}
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "12px",
+            marginBottom: "20px"
+          }}
+        >
+          <div className="stat-card">
+            <div className="stat-value">{totalHistory}</div>
+            <div className="stat-label">Total Parks</div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-value">
+              {activeParking ? "1" : "0"}
+            </div>
+            <div className="stat-label">Active</div>
+          </div>
+        </div>
+
+        {loading ? (
+          <p>Loading...</p>
+        ) : activeParking ? (
+          <div className="active-parking-card">
+            <h3>?? Active Parking</h3>
+
+            <p style={{ marginTop: "10px" }}>
+              Parked {formatTimeAgo(activeParking.createdAt)}
+            </p>
+
+            {activeParking.floor && (
+              <p>
+                ?? {activeParking.floor}
+              </p>
+            )}
+
+            <button
+              className="btn-primary full-width"
+              onClick={() => navigate("/find-car")}
+            >
+              Find My Vehicle
+            </button>
+
+            <button
+              className="btn-secondary full-width"
+              onClick={handleEndParking}
+              style={{ marginTop: "10px" }}
+            >
+              End Parking
+            </button>
+          </div>
+        ) : (
+          <div className="empty-state-card">
+            <h3>No Active Parking</h3>
+            <p className="empty-state-desc">
+              Save your location and never forget where you parked.
+            </p>
+          </div>
+        )}
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "12px",
+            marginTop: "20px"
+          }}
+        >
+          <button
+            className="btn-primary"
+            onClick={() => navigate("/save-parking")}
+          >
+            ?? Save Parking
+          </button>
+
+          <button
+            className="btn-secondary"
+            onClick={() => navigate("/find-car")}
+          >
+            ?? Find Vehicle
+          </button>
+
+          <button
+            className="btn-secondary"
+            onClick={() => navigate("/history")}
+          >
+            ?? History
+          </button>
+
+          <button
+            className="btn-secondary"
+            onClick={() => navigate("/statistics")}
+          >
+            ?? Statistics
+          </button>
+        </div>
+
+      </main>
+    </div>
+  );
+}
+
+export default Dashboard;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\FindCar.jsx =====
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
+import L from "leaflet";
+import { useAuth } from "../hooks/useAuth";
+import { useGeolocation } from "../hooks/useGeolocation";
+import { getActiveParking } from "../services/parkingService";
+import { calculateDistance, formatDistance } from "../utils/distanceUtils";
+
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
+
+function FindCar() {
+  const { currentUser } = useAuth();
+  const { location: myLocation, getLocation } = useGeolocation();
+  const navigate = useNavigate();
+  const [parking, setParking] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchParking() {
+      if (currentUser) {
+        const p = await getActiveParking(currentUser.uid);
+        setParking(p);
+      }
+      setLoading(false);
+    }
+    fetchParking();
+    getLocation();
+  }, [currentUser]);
+
+  if (loading) {
+    return <div className="findcar-page"><p className="welcome-text">Loading...</p></div>;
+  }
+
+  if (!parking) {
+    return (
+      <div className="findcar-page">
+        <div className="page-header">
+          <button className="btn-back" onClick={() => navigate("/dashboard")}>← Back</button>
+          <h2>Find My Car</h2>
+        </div>
+        <p className="welcome-text">No active parking found.</p>
+      </div>
+    );
+  }
+
+  const carPosition = [parking.latitude, parking.longitude];
+  const myPosition = myLocation ? [myLocation.latitude, myLocation.longitude] : null;
+
+  const distance = myLocation
+    ? calculateDistance(myLocation.latitude, myLocation.longitude, parking.latitude, parking.longitude)
+    : null;
+
+  const navUrl = `https://www.openstreetmap.org/directions?from=${myLocation ? myLocation.latitude + "," + myLocation.longitude : ""}&to=${parking.latitude},${parking.longitude}`;
+
+  return (
+    <div className="findcar-page">
+      <div className="page-header">
+        <button className="btn-back" onClick={() => navigate("/dashboard")}>← Back</button>
+        <h2>Find My Car</h2>
+      </div>
+
+      {distance !== null && (
+        <div className="distance-banner">
+          <span className="distance-label">Distance to your car</span>
+          <span className="distance-value">{formatDistance(distance)}</span>
+        </div>
+      )}
+
+      <div className="map-wrapper">
+        <MapContainer center={carPosition} zoom={17} style={{ height: "400px", width: "100%" }}>
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; OpenStreetMap contributors'
+          />
+          <Marker position={carPosition}>
+            <Popup>
+              🚗 Your Car <br />
+              {parking.floor && `Floor/Slot: ${parking.floor}`}
+            </Popup>
+          </Marker>
+          {myPosition && (
+            <Marker position={myPosition}>
+              <Popup>📍 You are here</Popup>
+            </Marker>
+          )}
+          {myPosition && <Polyline positions={[myPosition, carPosition]} color="#2563eb" />}
+        </MapContainer>
+      </div>
+
+      <a href={navUrl} target="_blank" rel="noopener noreferrer" className="btn-primary full-width nav-btn">
+        Open Navigation Directions
+      </a>
+    </div>
+  );
+}
+
+export default FindCar;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\History.jsx =====
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { getParkingHistory } from "../services/parkingService";
+import { formatDateTime } from "../utils/dateUtils";
+
+function History() {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchHistory() {
+      if (currentUser) {
+        const data = await getParkingHistory(currentUser.uid);
+        setHistory(data);
+      }
+      setLoading(false);
+    }
+    fetchHistory();
+  }, [currentUser]);
+
+  return (
+    <div className="history-page">
+      <div className="page-header">
+        <button className="btn-back" onClick={() => navigate("/dashboard")}>Back</button>
+        <h2>Parking History</h2>
+      </div>
+
+      {loading ? (
+        <p className="welcome-text">Loading...</p>
+      ) : history.length === 0 ? (
+        <div className="empty-state-card">
+          <p className="empty-state-title">No parking history yet.</p>
+          <p className="empty-state-desc">Your past parking records will show up here.</p>
+        </div>
+      ) : (
+        <div className="history-list">
+          {history.map((item) => (
+            <div key={item.id} className="history-item">
+              <div className="history-item-header">
+                <span className={item.isActive ? "badge badge-active" : "badge badge-ended"}>
+                  {item.isActive ? "Active" : "Ended"}
+                </span>
+                <span className="history-date">{formatDateTime(item.createdAt)}</span>
+              </div>
+              {item.floor && <p className="history-detail">Floor/Slot: {item.floor}</p>}
+              {item.landmark && <p className="history-detail">Landmark: {item.landmark}</p>}
+              {item.photoURL && (
+                <img src={item.photoURL} alt="Parking" className="history-photo" />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default History;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\Login.jsx =====
+
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase/config";
+
+function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Invalid email or password");
+    }
+    setLoading(false);
+  }
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <h1 className="auth-title">ParkSafe</h1>
+        <p className="auth-subtitle">Park it. Remember it. Find it.</p>
+        <form onSubmit={handleSubmit} className="auth-form">
+          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {error && <p className="auth-error">{error}</p>}
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          Don't have an account? <Link to="/register">Register</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default Login;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\Register.jsx =====
+
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../firebase/config";
+
+function Register() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Could not create account. Try a different email.");
+    }
+    setLoading(false);
+  }
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <h1 className="auth-title">ParkSafe</h1>
+        <p className="auth-subtitle">Create your account</p>
+        <form onSubmit={handleSubmit} className="auth-form">
+          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="Password (min 6 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+          {error && <p className="auth-error">{error}</p>}
+          <button type="submit" className="btn-primary" disabled={loading}>
+            {loading ? "Creating account..." : "Register"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default Register;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\SaveParking.jsx =====
+
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+import { useAuth } from "../hooks/useAuth";
+import { useGeolocation } from "../hooks/useGeolocation";
+import { saveParking } from "../services/parkingService";
+import { uploadImage } from "../services/uploadService";
+import ParkingMemoryCard from "../components/ParkingMemoryCard";
+import { scheduleParkingReminder } from "../utils/notificationUtils";
+
+function SaveParking() {
+  const { currentUser } = useAuth();
+  const { location, error: locError, loading: locLoading, getLocation } = useGeolocation();
+  const navigate = useNavigate();
+
+  const [floor, setFloor] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [notes, setNotes] = useState("");
+  const [reminderMinutes, setReminderMinutes] = useState("");
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [savedParking, setSavedParking] = useState(null);
+  const [error, setError] = useState("");
+
+  async function handlePhotoChange() {
+    try {
+      const image = await Camera.getPhoto({
+        quality: 80,
+        allowEditing: false,
+        resultType: CameraResultType.Uri,
+        source: CameraSource.Prompt,
+      });
+
+      if (!image?.webPath) return;
+
+      setPhotoPreview(image.webPath);
+
+      const response = await fetch(image.webPath);
+      const blob = await response.blob();
+
+      const file = new File(
+        [blob],
+        `parking-${Date.now()}.jpg`,
+        { type: "image/jpeg" }
+      );
+
+      setPhotoFile(file);
+    } catch (err) {
+      console.log("Photo selection cancelled", err);
+    }
+  }
+
+  async function handleSave() {
+    if (!location) {
+      setError("Please fetch your GPS location first.");
+      return;
+    }
+
+    setError("");
+    setSaving(true);
+
+    try {
+      let photoURL = null;
+
+      if (photoFile) {
+        setUploadingPhoto(true);
+        photoURL = await uploadImage(photoFile);
+        setUploadingPhoto(false);
+      }
+
+      const parkingData = {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        floor,
+        landmark,
+        notes,
+        reminderMinutes: reminderMinutes ? Number(reminderMinutes) : null,
+        photoURL,
+      };
+
+      await saveParking(currentUser.uid, parkingData);
+
+      if (parkingData.reminderMinutes) {
+        scheduleParkingReminder(
+          parkingData.reminderMinutes,
+          "Don't forget! Your parking reminder is here."
+        );
+      }
+
+      setSavedParking({
+        ...parkingData,
+        createdAt: new Date(),
+      });
+    } catch (err) {
+      setError("Could not save parking. Try again.");
+      setUploadingPhoto(false);
+    }
+
+    setSaving(false);
+  }
+
+  if (savedParking) {
+    return (
+      <div className="save-parking-page">
+        <div className="page-header">
+          <h2>Parking Saved!</h2>
+        </div>
+
+        <ParkingMemoryCard parking={savedParking} />
+
+        <button
+          className="btn-secondary full-width"
+          onClick={() => navigate("/dashboard")}
+        >
+          Go to Dashboard
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="save-parking-page">
+      <div className="page-header">
+        <button
+          className="btn-back"
+          onClick={() => navigate("/dashboard")}
+        >
+          Back
+        </button>
+
+        <h2>Save Parking</h2>
+      </div>
+
+      <div className="form-card">
+        <button
+          className="btn-gps"
+          onClick={getLocation}
+          disabled={locLoading}
+        >
+          {locLoading
+            ? "Fetching location..."
+            : location
+            ? "Location Captured"
+            : "Get Current GPS Location"}
+        </button>
+
+        {location && (
+          <p className="gps-preview">
+            Lat: {location.latitude.toFixed(5)},
+            {" "}
+            Lng: {location.longitude.toFixed(5)}
+          </p>
+        )}
+
+        {locError && (
+          <p className="auth-error">{locError}</p>
+        )}
+
+        <input
+          type="text"
+          placeholder="Floor / Slot (e.g. B2, Slot 45)"
+          value={floor}
+          onChange={(e) => setFloor(e.target.value)}
+        />
+
+        <input
+          type="text"
+          placeholder="Landmark (e.g. Near Pillar 12)"
+          value={landmark}
+          onChange={(e) => setLandmark(e.target.value)}
+        />
+
+        <textarea
+          rows={3}
+          placeholder="Personal Notes (optional)"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+
+        <input
+          type="number"
+          placeholder="Reminder after (minutes, optional)"
+          value={reminderMinutes}
+          onChange={(e) => setReminderMinutes(e.target.value)}
+        />
+
+        <button
+          type="button"
+          className="photo-upload-label"
+          onClick={handlePhotoChange}
+        >
+          {photoPreview
+            ? "Change Parking Photo"
+            : "Add Parking Photo"}
+        </button>
+
+        {photoPreview && (
+          <img
+            src={photoPreview}
+            alt="Preview"
+            className="photo-preview"
+          />
+        )}
+
+        {error && (
+          <p className="auth-error">{error}</p>
+        )}
+
+        <button
+          className="btn-primary"
+          onClick={handleSave}
+          disabled={saving}
+        >
+          {uploadingPhoto
+            ? "Uploading photo..."
+            : saving
+            ? "Saving..."
+            : "Save Parking"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default SaveParking;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\pages\Statistics.jsx =====
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { getParkingHistory } from "../services/parkingService";
+
+function Statistics() {
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function computeStats() {
+      if (!currentUser) return;
+      const history = await getParkingHistory(currentUser.uid);
+
+      const totalParkings = history.length;
+
+      const floorCounts = {};
+      history.forEach((item) => {
+        if (item.floor) {
+          floorCounts[item.floor] = (floorCounts[item.floor] || 0) + 1;
+        }
+      });
+      let mostUsedFloor = "N/A";
+      let maxCount = 0;
+      for (const floor in floorCounts) {
+        if (floorCounts[floor] > maxCount) {
+          maxCount = floorCounts[floor];
+          mostUsedFloor = floor;
+        }
+      }
+
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const thisWeekCount = history.filter((item) => {
+        if (!item.createdAt) return false;
+        const d = item.createdAt.toDate ? item.createdAt.toDate() : new Date(item.createdAt);
+        return d >= weekAgo;
+      }).length;
+
+      const withPhoto = history.filter((item) => item.photoURL).length;
+
+      setStats({ totalParkings, mostUsedFloor, thisWeekCount, withPhoto });
+      setLoading(false);
+    }
+    computeStats();
+  }, [currentUser]);
+
+  return (
+    <div className="stats-page">
+      <div className="page-header">
+        <button className="btn-back" onClick={() => navigate("/dashboard")}>Back</button>
+        <h2>Parking Statistics</h2>
+      </div>
+
+      {loading ? (
+        <p className="welcome-text">Loading...</p>
+      ) : (
+        <div className="stats-grid">
+          <div className="stat-card">
+            <p className="stat-value">{stats.totalParkings}</p>
+            <p className="stat-label">Total Parkings</p>
+          </div>
+          <div className="stat-card">
+            <p className="stat-value">{stats.thisWeekCount}</p>
+            <p className="stat-label">This Week</p>
+          </div>
+          <div className="stat-card">
+            <p className="stat-value">{stats.mostUsedFloor}</p>
+            <p className="stat-label">Most Used Floor</p>
+          </div>
+          <div className="stat-card">
+            <p className="stat-value">{stats.withPhoto}</p>
+            <p className="stat-label">With Photo</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Statistics;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\services\parkingService.js =====
+
+import {
+  collection,
+  addDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+  getDocs,
+  doc,
+  updateDoc,
+  serverTimestamp,
+} from "firebase/firestore";
+import { db } from "../firebase/config";
+
+const PARKINGS_COLLECTION = "parkings";
+
+export async function saveParking(userId, parkingData) {
+  const docRef = await addDoc(collection(db, PARKINGS_COLLECTION), {
+    userId,
+    latitude: parkingData.latitude,
+    longitude: parkingData.longitude,
+    floor: parkingData.floor || "",
+    landmark: parkingData.landmark || "",
+    notes: parkingData.notes || "",
+    reminderMinutes: parkingData.reminderMinutes || null,
+    photoURL: parkingData.photoURL || null,
+    isActive: true,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+export async function getActiveParking(userId) {
+  const q = query(
+    collection(db, PARKINGS_COLLECTION),
+    where("userId", "==", userId),
+    where("isActive", "==", true),
+    orderBy("createdAt", "desc"),
+    limit(1)
+  );
+  const snapshot = await getDocs(q);
+  if (snapshot.empty) return null;
+  const docSnap = snapshot.docs[0];
+  return { id: docSnap.id, ...docSnap.data() };
+}
+
+export async function endParking(parkingId) {
+  const parkingRef = doc(db, PARKINGS_COLLECTION, parkingId);
+  await updateDoc(parkingRef, { isActive: false });
+}
+
+export async function getParkingHistory(userId) {
+  const q = query(
+    collection(db, PARKINGS_COLLECTION),
+    where("userId", "==", userId),
+    orderBy("createdAt", "desc")
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\services\uploadService.js =====
+
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+
+export async function uploadImage(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("upload_preset", UPLOAD_PRESET);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Image upload failed");
+  }
+
+  const data = await response.json();
+  return data.secure_url;
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\styles\global.css =====
+
+:root {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-bg: #f8fafc;
+  --color-card: #ffffff;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-error: #dc2626;
+  --radius: 14px;
+  --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.auth-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px 24px; width: 100%; max-width: 380px; }
+.auth-title { font-size: 28px; font-weight: 700; color: var(--color-primary); text-align: center; }
+.auth-subtitle { text-align: center; color: var(--color-text-muted); font-size: 14px; margin-top: 4px; margin-bottom: 24px; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-form input { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 15px; outline: none; }
+.auth-form input:focus { border-color: var(--color-primary); }
+.auth-error { color: var(--color-error); font-size: 13px; }
+.btn-primary { background: var(--color-primary); color: white; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.btn-primary:hover { background: var(--color-primary-dark); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.auth-switch { text-align: center; margin-top: 18px; font-size: 14px; color: var(--color-text-muted); }
+.auth-switch a { color: var(--color-primary); font-weight: 600; text-decoration: none; }
+.dashboard-page { min-height: 100vh; }
+.dashboard-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--color-card); border-bottom: 1px solid var(--color-border); }
+.dashboard-header h2 { color: var(--color-primary); }
+.dashboard-content { padding: 24px 20px; max-width: 500px; margin: 0 auto; }
+.welcome-text { color: var(--color-text-muted); margin-bottom: 20px; font-size: 15px; }
+.empty-state-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px 24px; text-align: center; }
+.empty-state-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.empty-state-desc { color: var(--color-text-muted); font-size: 14px; }
+
+.active-parking-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; margin-bottom: 16px; }
+.active-parking-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.active-parking-time { color: var(--color-text-muted); font-size: 14px; margin-bottom: 6px; }
+.active-parking-floor { color: var(--color-text-muted); font-size: 14px; margin-bottom: 14px; }
+.full-width { width: 100%; }
+.save-parking-btn { margin-top: 16px; }
+
+.save-parking-page { max-width: 500px; margin: 0 auto; padding: 20px; }
+.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.page-header h2 { color: var(--color-primary); }
+.btn-back { background: none; border: none; font-size: 15px; color: var(--color-text-muted); cursor: pointer; }
+
+.form-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.form-card input, .form-card textarea { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 15px; outline: none; font-family: inherit; }
+.form-card input:focus, .form-card textarea:focus { border-color: var(--color-primary); }
+.btn-gps { background: #eff6ff; color: var(--color-primary); border: 1px dashed var(--color-primary); padding: 12px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.gps-preview { font-size: 13px; color: var(--color-text-muted); margin-top: -6px; }
+
+.memory-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; border: 1px solid var(--color-border); }
+.memory-card-header { background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); color: white; padding: 18px 20px; display: flex; align-items: center; gap: 10px; }
+.memory-card-icon { font-size: 22px; }
+.memory-card-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.memory-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-border); padding-bottom: 10px; }
+.memory-label { color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.memory-value { font-size: 14px; text-align: right; font-weight: 500; }
+.memory-photo { width: 100%; border-radius: 10px; margin-top: 8px; }
+.memory-card-btn { margin: 0 20px 20px; width: calc(100% - 40px); }
+
+.findcar-page { max-width: 600px; margin: 0 auto; padding: 20px; }
+.distance-banner { background: var(--color-primary); color: white; border-radius: var(--radius); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.distance-label { font-size: 13px; opacity: 0.9; }
+.distance-value { font-size: 20px; font-weight: 700; }
+.map-wrapper { border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 16px; }
+.nav-btn { display: block; text-align: center; text-decoration: none; }
+
+.photo-upload-label { display: block; text-align: center; background: #eff6ff; color: var(--color-primary); border: 1px dashed var(--color-primary); padding: 12px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.photo-preview { width: 100%; border-radius: 10px; max-height: 200px; object-fit: cover; }
+.history-btn { margin-top: 10px; }
+
+.history-page { max-width: 600px; margin: 0 auto; padding: 20px; }
+.history-list { display: flex; flex-direction: column; gap: 14px; }
+.history-item { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.history-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.history-date { font-size: 13px; color: var(--color-text-muted); }
+.history-detail { font-size: 14px; color: var(--color-text); margin-bottom: 4px; }
+.history-photo { width: 100%; border-radius: 10px; margin-top: 8px; max-height: 180px; object-fit: cover; }
+.badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.badge-active { background: #dcfce7; color: #16a34a; }
+.badge-ended { background: #f1f5f9; color: #64748b; }
+
+.dashboard-links { display: flex; gap: 10px; margin-top: 10px; }
+.dashboard-links button { flex: 1; }
+
+.stats-page { max-width: 600px; margin: 0 auto; padding: 20px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-card { background: var(--color-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; text-align: center; }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--color-primary); margin-bottom: 6px; }
+.stat-label { font-size: 13px; color: var(--color-text-muted); }
+
+body{
+  background:
+    radial-gradient(circle at top right, rgba(37,99,235,0.08), transparent 35%),
+    radial-gradient(circle at bottom left, rgba(59,130,246,0.08), transparent 35%),
+    #f8fafc;
+}
+
+.auth-card,
+.active-parking-card,
+.empty-state-card,
+.form-card,
+.history-item,
+.stat-card{
+  transition: all 0.25s ease;
+}
+
+.auth-card:hover,
+.active-parking-card:hover,
+.form-card:hover,
+.history-item:hover,
+.stat-card:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(15,23,42,0.10);
+}
+
+.dashboard-header{
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.9);
+}
+
+.btn-primary,
+.btn-secondary{
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover{
+  transform: translateY(-1px);
+}
+
+.btn-secondary:hover{
+  background: #f8fafc;
+}
+
+.active-parking-card{
+  border: 1px solid rgba(37,99,235,0.12);
+}
+
+.stat-card{
+  border: 1px solid rgba(37,99,235,0.10);
+}
+
+.history-item{
+  border: 1px solid rgba(37,99,235,0.08);
+}
+
+@media (max-width: 480px){
+  .dashboard-links{
+    flex-direction: column;
+  }
+
+  .stats-grid{
+    grid-template-columns: 1fr;
+  }
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\utils\dateUtils.js =====
+
+export function formatTimeAgo(date) {
+  if (!date) return "";
+  const now = new Date();
+  const past = date instanceof Date ? date : date.toDate();
+  const diffMs = now - past;
+  const diffMins = Math.floor(diffMs / 60000);
+
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return diffMins + " min ago";
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return diffHours + " hr " + (diffMins % 60) + " min ago";
+  const diffDays = Math.floor(diffHours / 24);
+  return diffDays + " day(s) ago";
+}
+
+export function formatDateTime(date) {
+  if (!date) return "";
+  const d = date instanceof Date ? date : date.toDate();
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\utils\distanceUtils.js =====
+
+export function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371e3;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distanceMeters = R * c;
+  return distanceMeters;
+}
+
+export function formatDistance(meters) {
+  if (meters < 1000) {
+    return Math.round(meters) + " m";
+  }
+  return (meters / 1000).toFixed(2) + " km";
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\utils\notificationUtils.js =====
+
+export function requestNotificationPermission() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}
+
+export function scheduleParkingReminder(minutes, message) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+
+  const ms = minutes * 60 * 1000;
+  setTimeout(() => {
+    new Notification("ParkSafe Reminder", {
+      body: message,
+      icon: "/favicon.svg",
+    });
+  }, ms);
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\App.css =====
+
+.counter {
+  font-size: 16px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.hero {
+  position: relative;
+
+  .base,
+  .framework,
+  .vite {
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .base {
+    width: 170px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .framework,
+  .vite {
+    position: absolute;
+  }
+
+  .framework {
+    z-index: 1;
+    top: 34px;
+    height: 28px;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4);
+  }
+
+  .vite {
+    z-index: 0;
+    top: 107px;
+    height: 26px;
+    width: auto;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+      scale(0.8);
+  }
+}
+
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+#next-steps {
+  display: flex;
+  border-top: 1px solid var(--border);
+  text-align: left;
+
+  & > div {
+    flex: 1 1 0;
+    padding: 32px;
+    @media (max-width: 1024px) {
+      padding: 24px 20px;
+    }
+  }
+
+  .icon {
+    margin-bottom: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+#docs {
+  border-right: 1px solid var(--border);
+
+  @media (max-width: 1024px) {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#next-steps ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  margin: 32px 0 0;
+
+  .logo {
+    height: 18px;
+  }
+
+  a {
+    color: var(--text-h);
+    font-size: 16px;
+    border-radius: 6px;
+    background: var(--social-bg);
+    display: flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      box-shadow: var(--shadow);
+    }
+    .button-icon {
+      height: 18px;
+      width: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    li {
+      flex: 1 1 calc(50% - 8px);
+    }
+
+    a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+}
+
+#spacer {
+  height: 88px;
+  border-top: 1px solid var(--border);
+  @media (max-width: 1024px) {
+    height: 48px;
+  }
+}
+
+.ticks {
+  position: relative;
+  width: 100%;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    border: 5px solid transparent;
+  }
+
+  &::before {
+    left: 0;
+    border-left-color: var(--border);
+  }
+  &::after {
+    right: 0;
+    border-right-color: var(--border);
+  }
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\App.jsx =====
+
+import { Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import SaveParking from "./pages/SaveParking";
+import FindCar from "./pages/FindCar";
+import History from "./pages/History";
+import Statistics from "./pages/Statistics";
+import ProtectedRoute from "./components/ProtectedRoute";
+import "leaflet/dist/leaflet.css";
+import "./styles/global.css";
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/save-parking"
+        element={
+          <ProtectedRoute>
+            <SaveParking />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/find-car"
+        element={
+          <ProtectedRoute>
+            <FindCar />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history"
+        element={
+          <ProtectedRoute>
+            <History />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/statistics"
+        element={
+          <ProtectedRoute>
+            <Statistics />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  );
+}
+
+export default App;
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\index.css =====
+
+:root {
+  --text: #6b6375;
+  --text-h: #08060d;
+  --bg: #fff;
+  --border: #e5e4e7;
+  --code-bg: #f4f3ec;
+  --accent: #aa3bff;
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --social-bg: rgba(244, 243, 236, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --border: #2e303a;
+    --code-bg: #1f2028;
+    --accent: #c084fc;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+    --social-bg: rgba(47, 48, 58, 0.5);
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+
+  #social .button-icon {
+    filter: invert(1) brightness(2);
+  }
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+h1 {
+  font-size: 56px;
+  letter-spacing: -1.68px;
+  margin: 32px 0;
+  @media (max-width: 1024px) {
+    font-size: 36px;
+    margin: 20px 0;
+  }
+}
+h2 {
+  font-size: 24px;
+  line-height: 118%;
+  letter-spacing: -0.24px;
+  margin: 0 0 8px;
+  @media (max-width: 1024px) {
+    font-size: 20px;
+  }
+}
+p {
+  margin: 0;
+}
+
+code,
+.counter {
+  font-family: var(--mono);
+  display: inline-flex;
+  border-radius: 4px;
+  color: var(--text-h);
+}
+
+code {
+  font-size: 15px;
+  line-height: 135%;
+  padding: 4px 8px;
+  background: var(--code-bg);
+}
+
+
+===== C:\Users\gs440\Desktop\Projects\parksafe\src\main.jsx =====
+
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import App from "./App.jsx";
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>,
+);

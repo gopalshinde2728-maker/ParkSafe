@@ -1,35 +1,45 @@
-﻿import { useState } from "react";
+import { useState } from "react";
+import { Geolocation } from "@capacitor/geolocation";
 
 export function useGeolocation() {
   const [location, setLocation] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function getLocation() {
-    setLoading(true);
-    setError("");
+  async function getLocation() {
+    try {
+      setLoading(true);
+      setError("");
 
-    if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser");
+      const permissions = await Geolocation.checkPermissions();
+
+      if (
+        permissions.location !== "granted" &&
+        permissions.coarseLocation !== "granted"
+      ) {
+        await Geolocation.requestPermissions();
+      }
+
+      const position = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 10000,
+      });
+
+      setLocation({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+    } catch (e) {
+      setError("Please allow location permission.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-        setLoading(false);
-      },
-      (err) => {
-        setError("Could not get location. Please allow location access.");
-        setLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   }
 
-  return { location, error, loading, getLocation };
+  return {
+    location,
+    error,
+    loading,
+    getLocation,
+  };
 }

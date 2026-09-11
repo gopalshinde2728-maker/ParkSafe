@@ -11,10 +11,13 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
+    "@capacitor/camera": "^8.2.4",
     "@capacitor/cli": "^8.5.1",
     "@capacitor/core": "^8.5.1",
+    "@capacitor/geolocation": "^8.2.2",
     "firebase": "^12.19.0",
     "leaflet": "^1.9.4",
+    "lucide-react": "^1.45.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-leaflet": "^5.0.0",

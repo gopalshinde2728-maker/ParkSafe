@@ -168,3 +168,38 @@ body{
     grid-template-columns: 1fr;
   }
 }
+
+.memory-card{
+  border:1px solid rgba(37,99,235,.12);
+  background:#fff;
+}
+
+.memory-card-header h3{
+  margin:0;
+  font-size:18px;
+}
+
+.memory-row{
+  padding:10px 0;
+}
+
+.memory-label{
+  font-weight:600;
+}
+
+.memory-value{
+  text-align:right;
+}
+
+.history-item{
+  border:1px solid rgba(37,99,235,.08);
+}
+
+.history-detail{
+  margin-bottom:6px;
+}
+
+.memory-photo{
+  margin-top:12px;
+  border-radius:12px;
+}

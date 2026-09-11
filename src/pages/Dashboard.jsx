@@ -3,26 +3,36 @@ import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { useAuth } from "../hooks/useAuth";
-import { getActiveParking, endParking } from "../services/parkingService";
+import {
+  getActiveParking,
+  endParking,
+  getParkingHistory
+} from "../services/parkingService";
 import { formatTimeAgo } from "../utils/dateUtils";
 import { requestNotificationPermission } from "../utils/notificationUtils";
 
 function Dashboard() {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+
   const [activeParking, setActiveParking] = useState(null);
+  const [totalHistory, setTotalHistory] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  async function loadParking() {
+  async function loadData() {
     if (currentUser) {
       const parking = await getActiveParking(currentUser.uid);
+      const history = await getParkingHistory(currentUser.uid);
+
       setActiveParking(parking);
+      setTotalHistory(history.length);
     }
+
     setLoading(false);
   }
 
   useEffect(() => {
-    loadParking();
+    loadData();
     requestNotificationPermission();
   }, [currentUser]);
 
@@ -35,42 +45,119 @@ function Dashboard() {
     if (!activeParking) return;
 
     const confirmed = window.confirm(
-      "Are you sure you want to end this parking session?"
+      "End current parking session?"
     );
 
     if (!confirmed) return;
 
     await endParking(activeParking.id);
-    await loadParking();
-
-    alert("Parking ended successfully.");
+    await loadData();
   }
 
   return (
     <div className="dashboard-page">
-      <header className="dashboard-header">
-        <h2>ParkSafe</h2>
-        <button className="btn-secondary" onClick={handleLogout}>
-          Logout
-        </button>
-      </header>
+
+      <div
+        style={{
+          background: "linear-gradient(135deg,#2563eb,#3b82f6)",
+          color: "white",
+          padding: "28px",
+          borderBottomLeftRadius: "24px",
+          borderBottomRightRadius: "24px"
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+          }}
+        >
+          <div>
+            <h1 style={{ marginBottom: "6px" }}>
+              ParkSafe
+            </h1>
+
+            <p>
+              Park it. Remember it. Find it.
+            </p>
+          </div>
+
+          <button
+            className="btn-secondary"
+            onClick={handleLogout}
+            style={{ background: "white" }}
+          >
+            Logout
+          </button>
+        </div>
+      </div>
 
       <main className="dashboard-content">
-        <p className="welcome-text">Welcome, {currentUser?.email}</p>
+
+        <div
+          className="glass-card"
+          style={{
+            borderRadius: "18px",
+            padding: "20px",
+            marginTop: "-20px",
+            marginBottom: "20px"
+          }}
+        >
+          <h3>
+            Account Information
+          </h3>
+
+          <p className="welcome-text">
+            {currentUser?.email}
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "12px",
+            marginBottom: "20px"
+          }}
+        >
+          <div className="stat-card">
+            <div className="stat-value">
+              {totalHistory}
+            </div>
+
+            <div className="stat-label">
+              Total Parking Sessions
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-value">
+              {activeParking ? "1" : "0"}
+            </div>
+
+            <div className="stat-label">
+              Active Session
+            </div>
+          </div>
+        </div>
 
         {loading ? (
-          <p className="welcome-text">Loading...</p>
+          <p>Loading...</p>
         ) : activeParking ? (
           <div className="active-parking-card">
-            <p className="active-parking-title">Vehicle Parked</p>
 
-            <p className="active-parking-time">
-              {formatTimeAgo(activeParking.createdAt)}
+            <h3>
+              Active Parking Session
+            </h3>
+
+            <p style={{ marginTop: "10px" }}>
+              Parked {formatTimeAgo(activeParking.createdAt)}
             </p>
 
             {activeParking.floor && (
-              <p className="active-parking-floor">
-                Floor/Slot: {activeParking.floor}
+              <p style={{ marginTop: "8px" }}>
+                Location: {activeParking.floor}
               </p>
             )}
 
@@ -78,7 +165,7 @@ function Dashboard() {
               className="btn-primary full-width"
               onClick={() => navigate("/find-car")}
             >
-              Find My Car
+              Find My Vehicle
             </button>
 
             <button
@@ -86,31 +173,51 @@ function Dashboard() {
               onClick={handleEndParking}
               style={{ marginTop: "10px" }}
             >
-              End Parking
+              End Parking Session
             </button>
+
           </div>
         ) : (
           <div className="empty-state-card">
-            <p className="empty-state-title">No active parking.</p>
+
+            <h3>
+              No Active Parking Session
+            </h3>
+
             <p className="empty-state-desc">
-              Save your parking location to find your vehicle later.
+              Save your vehicle location and access it anytime.
             </p>
+
           </div>
         )}
 
-        <button
-          className="btn-primary full-width save-parking-btn"
-          onClick={() => navigate("/save-parking")}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "12px",
+            marginTop: "20px"
+          }}
         >
-          + Save Parking
-        </button>
+          <button
+            className="btn-primary"
+            onClick={() => navigate("/save-parking")}
+          >
+            Save Parking
+          </button>
 
-        <div className="dashboard-links">
+          <button
+            className="btn-secondary"
+            onClick={() => navigate("/find-car")}
+          >
+            Find Vehicle
+          </button>
+
           <button
             className="btn-secondary"
             onClick={() => navigate("/history")}
           >
-            Parking History
+            History
           </button>
 
           <button
@@ -120,6 +227,7 @@ function Dashboard() {
             Statistics
           </button>
         </div>
+
       </main>
     </div>
   );

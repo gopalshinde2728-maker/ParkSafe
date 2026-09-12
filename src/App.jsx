@@ -1,4 +1,7 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
+
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -8,11 +11,32 @@ import History from "./pages/History";
 import Statistics from "./pages/Statistics";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useAuth } from "./hooks/useAuth";
+
 import "leaflet/dist/leaflet.css";
 import "./styles/global.css";
 
 function App() {
   const { currentUser } = useAuth();
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const listener = CapacitorApp.addListener(
+      "backButton",
+      () => {
+        if (location.pathname !== "/dashboard") {
+          navigate("/dashboard");
+        } else {
+          CapacitorApp.exitApp();
+        }
+      }
+    );
+
+    return () => {
+      listener.then((l) => l.remove());
+    };
+  }, [location.pathname, navigate]);
 
   return (
     <Routes>

@@ -1,4 +1,4 @@
-﻿import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -7,15 +7,27 @@ import FindCar from "./pages/FindCar";
 import History from "./pages/History";
 import Statistics from "./pages/Statistics";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { useAuth } from "./hooks/useAuth";
 import "leaflet/dist/leaflet.css";
 import "./styles/global.css";
 
 function App() {
+  const { currentUser } = useAuth();
+
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" />} />
+      <Route
+        path="/"
+        element={
+          currentUser
+            ? <Navigate to="/dashboard" replace />
+            : <Navigate to="/login" replace />
+        }
+      />
+
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
       <Route
         path="/dashboard"
         element={
@@ -24,6 +36,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/save-parking"
         element={
@@ -32,6 +45,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/find-car"
         element={
@@ -40,6 +54,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/history"
         element={
@@ -48,6 +63,7 @@ function App() {
           </ProtectedRoute>
         }
       />
+
       <Route
         path="/statistics"
         element={

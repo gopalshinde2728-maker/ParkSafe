@@ -10,7 +10,7 @@ import {
 } from "../services/parkingService";
 import { formatTimeAgo } from "../utils/dateUtils";
 import { requestNotificationPermission } from "../utils/notificationUtils";
-import { LogOut, Gauge, Car, Clock, MapPin, Navigation, History as HistoryIcon, BarChart3 } from "lucide-react";
+import { LogOut, Gauge, Car, Clock, MapPin, Navigation, History as HistoryIcon, BarChart3, User, Settings as SettingsIcon } from "lucide-react";
 
 function Dashboard() {
   const { currentUser } = useAuth();
@@ -236,6 +236,34 @@ function Dashboard() {
               <div className="action-card-desc">Your parking insights</div>
             </div>
           </button>
+
+          <button
+            type="button"
+            className="action-card"
+            onClick={() => navigate("/profile")}
+          >
+            <div className="action-icon action-icon--save">
+              <User size={18} />
+            </div>
+            <div>
+              <div className="action-card-title">Profile</div>
+              <div className="action-card-desc">Manage account</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="action-card"
+            onClick={() => navigate("/settings")}
+          >
+            <div className="action-icon action-icon--find">
+              <SettingsIcon size={18} />
+            </div>
+            <div>
+              <div className="action-card-title">Settings</div>
+              <div className="action-card-desc">App preferences</div>
+            </div>
+          </button>
         </div>
 
       </main>
@@ -249,3 +277,5 @@ function getInitials(email) {
 }
 
 export default Dashboard;
+
+

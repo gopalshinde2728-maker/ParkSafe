@@ -651,3 +651,22 @@ body {
   }
 }
 
+
+[data-theme="light"]{
+  --color-primary:#0891B2;
+  --color-primary-dark:#0E7490;
+  --color-secondary:#2563EB;
+  --color-secondary-dark:#1D4ED8;
+
+  --color-bg:#F4F7FB;
+  --color-card:#FFFFFF;
+  --color-text:#111827;
+  --color-text-muted:#6B7280;
+  --color-border:#D1D5DB;
+
+  --shadow:0 4px 20px rgba(0,0,0,0.08);
+  --shadow-lg:0 10px 30px rgba(0,0,0,0.12);
+
+  --gradient-primary:linear-gradient(135deg,#0891B2,#2563EB);
+  --gradient-active:linear-gradient(135deg,#0891B2,#2563EB,#1D4ED8);
+}

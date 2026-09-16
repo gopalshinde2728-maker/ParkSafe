@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut, sendPasswordResetEmail } from "firebase/auth";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -16,6 +16,22 @@ import { auth } from "../firebase/config";
 
 function Settings() {
   const navigate = useNavigate();
+
+  const [theme, setTheme] = useState(
+    localStorage.getItem("parksafe-theme") || "dark"
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute(
+      "data-theme",
+      theme
+    );
+
+    localStorage.setItem(
+      "parksafe-theme",
+      theme
+    );
+  }, [theme]);
 
   useEffect(() => {
     const listener = CapacitorApp.addListener(
@@ -42,9 +58,24 @@ function Settings() {
   }
 
   function handleAppearance() {
-    alert(
-      "Premium Dark Theme is currently active.\n\nLight Theme support will be added in a future update."
+    const choice = window.prompt(
+      "Choose Theme:\n\nType Dark or Light",
+      theme.toUpperCase()
     );
+
+    if (!choice) return;
+
+    const value = choice.toLowerCase();
+
+    if (value === "dark" || value === "light") {
+      setTheme(value);
+
+      alert(
+        value === "dark"
+          ? "Dark Theme Activated"
+          : "Light Theme Activated"
+      );
+    }
   }
 
   async function handleSecurity() {
@@ -92,6 +123,7 @@ function Settings() {
 
       <div className="settings-hero-card">
         <h3>ParkSafe Settings</h3>
+
         <p>
           Manage preferences, privacy and
           application information.
@@ -140,7 +172,9 @@ function Settings() {
             </div>
 
             <div className="settings-desc">
-              Premium Dark Theme
+              {theme === "dark"
+                ? "Dark Theme"
+                : "Light Theme"}
             </div>
           </div>
 

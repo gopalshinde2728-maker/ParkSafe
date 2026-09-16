@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
@@ -16,10 +17,13 @@ function SplashScreen() {
   return (
     <div className="splash-screen">
       <div className="splash-logo">ParkSafe</div>
+
       <div className="splash-tagline">
         Park it. Remember it. Find it.
       </div>
+
       <div className="splash-loader"></div>
+
       <div className="splash-text">
         Loading your parking data...
       </div>
@@ -29,6 +33,16 @@ function SplashScreen() {
 
 function App() {
   const { loading } = useAuth();
+
+  useEffect(() => {
+    const savedTheme =
+      localStorage.getItem("parksafe-theme") || "dark";
+
+    document.documentElement.setAttribute(
+      "data-theme",
+      savedTheme
+    );
+  }, []);
 
   if (loading) {
     return <SplashScreen />;

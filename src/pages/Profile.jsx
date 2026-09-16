@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { sendPasswordResetEmail } from "firebase/auth";
+import { App as CapacitorApp } from "@capacitor/app";
 import {
   User,
   Mail,
@@ -29,6 +30,19 @@ function Profile() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const listener = CapacitorApp.addListener(
+      "backButton",
+      () => {
+        navigate("/dashboard");
+      }
+    );
+
+    return () => {
+      listener.then((l) => l.remove());
+    };
+  }, [navigate]);
+
+  useEffect(() => {
     async function loadData() {
       if (!currentUser) return;
 
@@ -45,18 +59,10 @@ function Profile() {
 
   async function handlePasswordReset() {
     try {
-      await sendPasswordResetEmail(
-        auth,
-        currentUser.email
-      );
-
-      alert(
-        "Password reset email sent successfully."
-      );
+      await sendPasswordResetEmail(auth, currentUser.email);
+      alert("Password reset email sent successfully.");
     } catch {
-      alert(
-        "Unable to send password reset email."
-      );
+      alert("Unable to send password reset email.");
     }
   }
 
@@ -78,7 +84,6 @@ function Profile() {
 
   return (
     <div className="stats-page">
-
       <div className="page-header">
         <button
           className="btn-back"
@@ -91,10 +96,7 @@ function Profile() {
       </div>
 
       <div className="profile-hero-card">
-
-        <div className="profile-avatar">
-          {initials}
-        </div>
+        <div className="profile-avatar">{initials}</div>
 
         <h3 className="profile-name">
           ParkSafe User
@@ -103,11 +105,9 @@ function Profile() {
         <p className="profile-email">
           {currentUser?.email}
         </p>
-
       </div>
 
       <div className="stats-grid">
-
         <div className="stat-card">
           <div className="stat-icon stat-icon--cyan">
             <BarChart3 size={18} />
@@ -135,35 +135,28 @@ function Profile() {
             Active Session
           </div>
         </div>
-
       </div>
 
       <div className="glass-card profile-card">
-
         <h3>
           <Mail size={18} />
           Account Information
         </h3>
 
         <p className="history-detail">
-          <strong>Email:</strong>{" "}
-          {currentUser?.email}
+          <strong>Email:</strong> {currentUser?.email}
         </p>
 
         <p className="history-detail">
-          <strong>Account Created:</strong>{" "}
-          {createdDate}
+          <strong>Account Created:</strong> {createdDate}
         </p>
 
         <p className="history-detail">
-          <strong>App Version:</strong>{" "}
-          1.0.0
+          <strong>App Version:</strong> 1.0.0
         </p>
-
       </div>
 
       <div className="glass-card profile-card">
-
         <h3>
           <Shield size={18} />
           Security
@@ -182,18 +175,15 @@ function Profile() {
           />
           Change Password
         </button>
-
       </div>
 
       <div className="glass-card profile-card">
-
         <h3>
           <User size={18} />
           Quick Actions
         </h3>
 
         <div className="action-grid">
-
           <button
             className="action-card"
             onClick={() => navigate("/history")}
@@ -231,13 +221,10 @@ function Profile() {
               </div>
             </div>
           </button>
-
         </div>
-
       </div>
 
       <div className="glass-card profile-card">
-
         <h3>
           <Info size={18} />
           About ParkSafe
@@ -248,18 +235,13 @@ function Profile() {
         </p>
 
         <p className="history-detail">
-          Smart parking memory application
-          built using React, Firebase,
-          Capacitor and OpenStreetMap.
+          Smart parking memory application built using React, Firebase, Capacitor and OpenStreetMap.
         </p>
-
       </div>
 
       <button
         className="btn-primary full-width"
-        style={{
-          marginTop: "20px"
-        }}
+        style={{ marginTop: "20px" }}
         onClick={handleLogout}
       >
         <LogOut
@@ -271,7 +253,6 @@ function Profile() {
         />
         Logout
       </button>
-
     </div>
   );
 }

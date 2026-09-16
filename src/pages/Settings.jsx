@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
+import { App as CapacitorApp } from "@capacitor/app";
 import {
   Bell,
   Moon,
@@ -14,6 +16,19 @@ import { auth } from "../firebase/config";
 
 function Settings() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const listener = CapacitorApp.addListener(
+      "backButton",
+      () => {
+        navigate("/dashboard");
+      }
+    );
+
+    return () => {
+      listener.then((l) => l.remove());
+    };
+  }, [navigate]);
 
   async function handleLogout() {
     await signOut(auth);
@@ -43,7 +58,6 @@ function Settings() {
       </div>
 
       <div className="glass-card settings-card">
-
         <h3>
           <Bell size={18} />
           Notifications
@@ -62,11 +76,9 @@ function Settings() {
 
           <ChevronRight size={18} />
         </div>
-
       </div>
 
       <div className="glass-card settings-card">
-
         <h3>
           <Moon size={18} />
           Appearance
@@ -85,11 +97,9 @@ function Settings() {
 
           <ChevronRight size={18} />
         </div>
-
       </div>
 
       <div className="glass-card settings-card">
-
         <h3>
           <Shield size={18} />
           Privacy & Security
@@ -108,11 +118,9 @@ function Settings() {
 
           <ChevronRight size={18} />
         </div>
-
       </div>
 
       <div className="glass-card settings-card">
-
         <h3>
           <Smartphone size={18} />
           Application
@@ -129,11 +137,9 @@ function Settings() {
             </div>
           </div>
         </div>
-
       </div>
 
       <div className="glass-card settings-card">
-
         <h3>
           <Info size={18} />
           About ParkSafe
@@ -144,12 +150,9 @@ function Settings() {
         </p>
 
         <p className="history-detail">
-          Smart vehicle parking memory
-          application built for malls,
-          hospitals, stations, colleges
-          and large parking areas.
+          Smart vehicle parking memory application built for malls,
+          hospitals, stations, colleges and large parking areas.
         </p>
-
       </div>
 
       <button

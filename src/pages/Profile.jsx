@@ -99,12 +99,30 @@ function Profile() {
         <div className="profile-avatar">{initials}</div>
 
         <h3 className="profile-name">
-          ParkSafe User
+          {currentUser?.displayName || "ParkSafe User"}
         </h3>
 
         <p className="profile-email">
           {currentUser?.email}
         </p>
+
+        <button
+          className="btn-primary"
+          style={{
+            marginTop: "16px",
+            width: "100%"
+          }}
+          onClick={() => navigate("/edit-profile")}
+        >
+          <User
+            size={16}
+            style={{
+              marginRight: "8px",
+              verticalAlign: "-3px"
+            }}
+          />
+          Edit Profile
+        </button>
       </div>
 
       <div className="stats-grid">
@@ -145,6 +163,11 @@ function Profile() {
 
         <p className="history-detail">
           <strong>Email:</strong> {currentUser?.email}
+        </p>
+
+        <p className="history-detail">
+          <strong>Display Name:</strong>{" "}
+          {currentUser?.displayName || "Not Set"}
         </p>
 
         <p className="history-detail">

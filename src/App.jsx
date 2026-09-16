@@ -9,6 +9,7 @@ import FindCar from "./pages/FindCar";
 import History from "./pages/History";
 import Statistics from "./pages/Statistics";
 import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
 import Settings from "./pages/Settings";
 
 import { useAuth } from "./hooks/useAuth";
@@ -59,6 +60,7 @@ function App() {
       <Route path="/history" element={<History />} />
       <Route path="/statistics" element={<Statistics />} />
       <Route path="/profile" element={<Profile />} />
+      <Route path="/edit-profile" element={<EditProfile />} />
       <Route path="/settings" element={<Settings />} />
     </Routes>
   );

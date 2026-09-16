@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { signOut } from "firebase/auth";
+import { signOut, sendPasswordResetEmail } from "firebase/auth";
 import { App as CapacitorApp } from "@capacitor/app";
 import {
   Bell,
@@ -35,6 +35,47 @@ function Settings() {
     navigate("/login");
   }
 
+  function handleNotifications() {
+    alert(
+      "Parking reminders are enabled and managed automatically when you save a parking session."
+    );
+  }
+
+  function handleAppearance() {
+    alert(
+      "Premium Dark Theme is currently active.\n\nLight Theme support will be added in a future update."
+    );
+  }
+
+  async function handleSecurity() {
+    const confirmed = window.confirm(
+      "Send password reset email to your registered account?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await sendPasswordResetEmail(
+        auth,
+        auth.currentUser.email
+      );
+
+      alert(
+        "Password reset email sent successfully."
+      );
+    } catch {
+      alert(
+        "Unable to send password reset email."
+      );
+    }
+  }
+
+  function handleApplication() {
+    alert(
+      "ParkSafe v1.0.0\n\nBuilt with React, Firebase, Capacitor and OpenStreetMap."
+    );
+  }
+
   return (
     <div className="stats-page">
 
@@ -57,7 +98,11 @@ function Settings() {
         </p>
       </div>
 
-      <div className="glass-card settings-card">
+      <div
+        className="glass-card settings-card"
+        onClick={handleNotifications}
+        style={{ cursor: "pointer" }}
+      >
         <h3>
           <Bell size={18} />
           Notifications
@@ -78,7 +123,11 @@ function Settings() {
         </div>
       </div>
 
-      <div className="glass-card settings-card">
+      <div
+        className="glass-card settings-card"
+        onClick={handleAppearance}
+        style={{ cursor: "pointer" }}
+      >
         <h3>
           <Moon size={18} />
           Appearance
@@ -99,7 +148,11 @@ function Settings() {
         </div>
       </div>
 
-      <div className="glass-card settings-card">
+      <div
+        className="glass-card settings-card"
+        onClick={handleSecurity}
+        style={{ cursor: "pointer" }}
+      >
         <h3>
           <Shield size={18} />
           Privacy & Security
@@ -120,7 +173,11 @@ function Settings() {
         </div>
       </div>
 
-      <div className="glass-card settings-card">
+      <div
+        className="glass-card settings-card"
+        onClick={handleApplication}
+        style={{ cursor: "pointer" }}
+      >
         <h3>
           <Smartphone size={18} />
           Application
@@ -136,6 +193,8 @@ function Settings() {
               ParkSafe v1.0.0
             </div>
           </div>
+
+          <ChevronRight size={18} />
         </div>
       </div>
 

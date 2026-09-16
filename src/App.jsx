@@ -10,7 +10,30 @@ import Statistics from "./pages/Statistics";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 
+import { useAuth } from "./hooks/useAuth";
+
+function SplashScreen() {
+  return (
+    <div className="splash-screen">
+      <div className="splash-logo">ParkSafe</div>
+      <div className="splash-tagline">
+        Park it. Remember it. Find it.
+      </div>
+      <div className="splash-loader"></div>
+      <div className="splash-text">
+        Loading your parking data...
+      </div>
+    </div>
+  );
+}
+
 function App() {
+  const { loading } = useAuth();
+
+  if (loading) {
+    return <SplashScreen />;
+  }
+
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

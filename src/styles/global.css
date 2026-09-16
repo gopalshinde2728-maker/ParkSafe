@@ -600,3 +600,54 @@ body {
   height:20px;
 }
 
+
+.splash-screen{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  text-align:center;
+}
+
+.splash-logo{
+  font-size:38px;
+  font-weight:800;
+  background:var(--gradient-primary);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:10px;
+}
+
+.splash-tagline{
+  color:var(--color-text-muted);
+  font-size:14px;
+  margin-bottom:32px;
+}
+
+.splash-loader{
+  width:54px;
+  height:54px;
+  border:4px solid rgba(255,255,255,0.08);
+  border-top:4px solid var(--color-primary);
+  border-radius:50%;
+  animation:parksafe-spin 1s linear infinite;
+}
+
+.splash-text{
+  margin-top:20px;
+  color:var(--color-text-muted);
+  font-size:14px;
+}
+
+@keyframes parksafe-spin{
+  from{
+    transform:rotate(0deg);
+  }
+  to{
+    transform:rotate(360deg);
+  }
+}
+

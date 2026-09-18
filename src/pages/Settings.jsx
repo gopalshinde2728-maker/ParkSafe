@@ -59,7 +59,7 @@ function Settings() {
 
   function handleAppearance() {
     const choice = window.prompt(
-      "Choose Theme:\n\nType Dark or Light",
+      "Choose Theme : Type Dark or Light",
       theme.toUpperCase()
     );
 
@@ -103,51 +103,37 @@ function Settings() {
 
   function handleApplication() {
     alert(
-      "ParkSafe v1.0.0\n\nBuilt with React, Firebase, Capacitor and OpenStreetMap."
+      "ParkSafe v1.0.0`n`nBuilt with React, Firebase, Capacitor and OpenStreetMap."
     );
   }
 
   return (
     <div className="stats-page">
 
-      <div className="page-header">
-        <button
-          className="btn-back"
-          onClick={() => navigate("/dashboard")}
-        >
-          Back
-        </button>
-
-        <h2>Settings</h2>
-      </div>
-
-      <div className="settings-hero-card">
-        <h3>ParkSafe Settings</h3>
+      <div className="settings-hero-card compact-settings-hero">
+        <h3>Settings</h3>
 
         <p>
-          Manage preferences, privacy and
-          application information.
+          Manage your app preferences and account.
         </p>
       </div>
 
       <div
-        className="glass-card settings-card"
+        className="glass-card settings-card compact-settings-card"
         onClick={handleNotifications}
         style={{ cursor: "pointer" }}
       >
-        <h3>
-          <Bell size={18} />
-          Notifications
-        </h3>
-
         <div className="settings-row">
-          <div>
-            <div className="settings-title">
-              Parking Reminders
-            </div>
+          <div className="settings-left">
+            <Bell size={18} />
+            <div>
+              <div className="settings-title">
+                Notifications
+              </div>
 
-            <div className="settings-desc">
-              Notifications enabled
+              <div className="settings-desc">
+                Parking reminders enabled
+              </div>
             </div>
           </div>
 
@@ -156,25 +142,23 @@ function Settings() {
       </div>
 
       <div
-        className="glass-card settings-card"
+        className="glass-card settings-card compact-settings-card"
         onClick={handleAppearance}
         style={{ cursor: "pointer" }}
       >
-        <h3>
-          <Moon size={18} />
-          Appearance
-        </h3>
-
         <div className="settings-row">
-          <div>
-            <div className="settings-title">
-              Theme
-            </div>
+          <div className="settings-left">
+            <Moon size={18} />
+            <div>
+              <div className="settings-title">
+                Appearance
+              </div>
 
-            <div className="settings-desc">
-              {theme === "dark"
-                ? "Dark Theme"
-                : "Light Theme"}
+              <div className="settings-desc">
+                {theme === "dark"
+                  ? "Dark Theme"
+                  : "Light Theme"}
+              </div>
             </div>
           </div>
 
@@ -183,23 +167,21 @@ function Settings() {
       </div>
 
       <div
-        className="glass-card settings-card"
+        className="glass-card settings-card compact-settings-card"
         onClick={handleSecurity}
         style={{ cursor: "pointer" }}
       >
-        <h3>
-          <Shield size={18} />
-          Privacy & Security
-        </h3>
-
         <div className="settings-row">
-          <div>
-            <div className="settings-title">
-              Account Security
-            </div>
+          <div className="settings-left">
+            <Shield size={18} />
+            <div>
+              <div className="settings-title">
+                Security
+              </div>
 
-            <div className="settings-desc">
-              Protected by Firebase Auth
+              <div className="settings-desc">
+                Password & account protection
+              </div>
             </div>
           </div>
 
@@ -208,23 +190,21 @@ function Settings() {
       </div>
 
       <div
-        className="glass-card settings-card"
+        className="glass-card settings-card compact-settings-card"
         onClick={handleApplication}
         style={{ cursor: "pointer" }}
       >
-        <h3>
-          <Smartphone size={18} />
-          Application
-        </h3>
-
         <div className="settings-row">
-          <div>
-            <div className="settings-title">
-              Version
-            </div>
+          <div className="settings-left">
+            <Smartphone size={18} />
+            <div>
+              <div className="settings-title">
+                Application
+              </div>
 
-            <div className="settings-desc">
-              ParkSafe v1.0.0
+              <div className="settings-desc">
+                ParkSafe v1.0.0
+              </div>
             </div>
           </div>
 
@@ -232,25 +212,23 @@ function Settings() {
         </div>
       </div>
 
-      <div className="glass-card settings-card">
-        <h3>
+      <div className="glass-card settings-card compact-about-card">
+        <div className="settings-left">
           <Info size={18} />
-          About ParkSafe
-        </h3>
+          <div>
+            <div className="settings-title">
+              About ParkSafe
+            </div>
 
-        <p className="history-detail">
-          Park it. Remember it. Find it.
-        </p>
-
-        <p className="history-detail">
-          Smart vehicle parking memory application built for malls,
-          hospitals, stations, colleges and large parking areas.
-        </p>
+            <div className="settings-desc">
+              Park it. Remember it. Find it.
+            </div>
+          </div>
+        </div>
       </div>
 
       <button
-        className="btn-primary full-width"
-        style={{ marginTop: "20px" }}
+        className="btn-primary full-width compact-logout-btn"
         onClick={handleLogout}
       >
         <LogOut

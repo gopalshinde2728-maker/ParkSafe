@@ -17,7 +17,12 @@ import { useAuth } from "./hooks/useAuth";
 function SplashScreen() {
   return (
     <div className="splash-screen">
-      <div className="splash-logo">ParkSafe</div>
+
+      <img
+        src="/parksafe-logo.png"
+        alt="ParkSafe"
+        className="splash-logo-image"
+      />
 
       <div className="splash-tagline">
         Park it. Remember it. Find it.
@@ -28,6 +33,7 @@ function SplashScreen() {
       <div className="splash-text">
         Loading your parking data...
       </div>
+
     </div>
   );
 }
